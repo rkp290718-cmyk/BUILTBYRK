@@ -1,7 +1,6 @@
-
 "use client";
 
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 
 export default function ContactPage() {
   const [form, setForm] = useState({
@@ -12,44 +11,63 @@ export default function ContactPage() {
   });
 
   const [submitted, setSubmitted] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
 
-  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    setLoading(true);
+    setError("");
+    setSubmitted(false);
 
-    const subject = encodeURIComponent(
-      `BUILTBYRK Project Enquiry - ${form.project}`
-    );
+    try {
+      const response = await fetch("/api/enquiries", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(form),
+      });
 
-    const body = encodeURIComponent(
-      `Name: ${form.name}\nEmail: ${form.email}\nProject: ${form.project}\n\nMessage:\n${form.message}`
-    );
+      const result = await response.json();
 
-    window.location.href =
-      `mailto:rohanbuildswebsite@gmail.com?subject=${subject}&body=${body}`;
+      if (!response.ok) {
+        setError(result.message || "Something went wrong.");
+        return;
+      }
 
-    setSubmitted(true);
+      setSubmitted(true);
+      setForm({
+        name: "",
+        email: "",
+        project: "Website Development",
+        message: "",
+      });
+    } catch {
+      setError("Unable to send your enquiry. Please try again.");
+    } finally {
+      setLoading(false);
+    }
   }
 
   return (
     <main className="min-h-screen bg-[#0c0b0a] px-5 pb-24 pt-16 text-[#f3f0ed] md:px-14">
-
       <p className="text-xs tracking-[0.3em] text-[#f15b43]">
         CONTACT / START A PROJECT
       </p>
 
       <h1 className="mt-10 text-6xl font-black leading-[0.95] md:text-9xl">
-        LET'S TALK
+        LET&apos;S TALK
         <br />
         <span className="text-[#f15b43]">IDEAS.</span>
       </h1>
 
       <p className="mt-8 max-w-lg leading-8 text-white/50">
         Have an idea or a project in mind? Tell me about it.
-        Let's explore what we can build together.
+        Let&apos;s explore what we can build together.
       </p>
 
       <div className="mt-16 grid gap-14 md:grid-cols-2">
-
         <div>
           <p className="text-xs tracking-widest text-[#f15b43]">
             GET IN TOUCH
@@ -69,20 +87,20 @@ export default function ContactPage() {
 
           <div className="mt-10 border-t border-white/10 pt-7">
             <p className="text-xs text-white/40">RESPONSE</p>
-            <p className="mt-2 text-sm">I'll get back to you as soon as possible.</p>
+            <p className="mt-2 text-sm">
+              I&apos;ll get back to you as soon as possible.
+            </p>
           </div>
         </div>
 
-        <form
-          onSubmit={handleSubmit}
-          className="space-y-6"
-        >
+        <form onSubmit={handleSubmit} className="space-y-6">
           <div>
             <label className="mb-2 block text-xs text-white/50">
               YOUR NAME
             </label>
             <input
               required
+              maxLength={100}
               value={form.name}
               onChange={(e) =>
                 setForm({ ...form, name: e.target.value })
@@ -99,6 +117,7 @@ export default function ContactPage() {
             <input
               required
               type="email"
+              maxLength={255}
               value={form.email}
               onChange={(e) =>
                 setForm({ ...form, email: e.target.value })
@@ -132,6 +151,7 @@ export default function ContactPage() {
             </label>
             <textarea
               required
+              maxLength={5000}
               rows={4}
               value={form.message}
               onChange={(e) =>
@@ -144,15 +164,20 @@ export default function ContactPage() {
 
           <button
             type="submit"
-            className="rounded-full bg-[#f15b43] px-8 py-4 text-sm font-semibold transition hover:bg-[#ff765f]"
+            disabled={loading}
+            className="rounded-full bg-[#f15b43] px-8 py-4 text-sm font-semibold transition hover:bg-[#ff765f] disabled:cursor-not-allowed disabled:opacity-50"
           >
-            Send enquiry ↗
+            {loading ? "Sending..." : "Send enquiry ↗"}
           </button>
 
           {submitted && (
-            <p className="text-sm text-white/60">
-              Your email app should open with your enquiry.
+            <p className="text-sm text-green-400">
+              Your enquiry has been received successfully!
             </p>
+          )}
+
+          {error && (
+            <p className="text-sm text-red-400">{error}</p>
           )}
         </form>
       </div>
